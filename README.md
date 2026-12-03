@@ -68,6 +68,32 @@ LIMIT 10;
 .quit
 
 ```
+8. Config autostart when Raspberry PI start
+
+...
+sudo nano /etc/systemd/system/househeater.service # create file and paste below
+
+[Unit]
+Description=Start Househeater program
+After=network.target
+
+[Service]
+ExecStart=/home/admin/househeater/RaspberryPi/venv/bin/python3 /home/admin/househeater/RaspberryPi/app.py
+WorkingDirectory=/home/admin/househeater/RaspberryPi/
+StandardOutput=inherit
+StandardError=inherit
+Restart=always
+User=admin
+
+[Install]
+WantedBy=multi-user.target
+
+Save and exit (Ctrl+x, then y, then Enter)
+
+sudo systemctl daemon-reload
+sudo systemctl enable househeater.service
+sudo systemctl start househeater.service
+...
 
 ## Notes
 
