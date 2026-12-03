@@ -39,6 +39,8 @@ The first command creates the `venv` directory; it will not exist until you run 
 # start in command window on raspberry pi
 cd /home/admin/househeating/raspberryPi
 ./venv/bin/python app.py # Start in project directory
+# stop program
+press ctrl + c
 ```
 
 6. Open the dashboard in your browser:
