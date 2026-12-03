@@ -12,8 +12,9 @@ from datetime import datetime, timezone
 from email.message import EmailMessage
 from pathlib import Path
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_file
 
+from history_export import create_history_workbook
 from history_store import HistoryStore
 from pid_controller import PIDController, RoomIntegralCorrection
 from temperature import TemperatureMonitor
@@ -264,7 +265,7 @@ def index():
         .small { color: #666; font-size: 0.95rem; }
         .value { font-size: 2.4rem; margin: 0; }
         .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 16px; }
-        .button { background: #2563eb; border: none; color: white; padding: 12px 18px; border-radius: 8px; cursor: pointer; }
+        .button { display: inline-block; text-decoration: none; background: #2563eb; border: none; color: white; padding: 12px 18px; border-radius: 8px; cursor: pointer; }
         .button:hover { background: #1d4ed8; }
         input[type=number] { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; }
         .alert { color: #b91c1c; background: #fee2e2; border: 1px solid #fecaca; border-radius: 10px; padding: 12px; margin-top: 12px; }
@@ -388,6 +389,10 @@ def index():
             </div>
             <p id="controlSettingsStatus" class="small" role="status"></p>
             <button class="button" onclick="saveControlSettings()">Save tuning values</button>
+        </div>
+
+        <div class="card">
+            <a class="button" href="/api/history/export">Export all history to Excel</a>
         </div>
 
         <div class="card">
@@ -768,6 +773,16 @@ def api_control_settings():
 def api_history():
     with history_lock:
         return jsonify({"history": {k: list(v) for k, v in history.items()}})
+
+
+@app.route("/api/history/export")
+def api_history_export():
+    return send_file(
+        create_history_workbook(history_store, config["sensors"].keys()),
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        as_attachment=True,
+        download_name="heating_history.xlsx",
+    )
 
 
 @app.route("/api/setpoint", methods=["POST"])

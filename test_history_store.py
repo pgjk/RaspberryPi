@@ -2,8 +2,12 @@ import tempfile
 import threading
 import unittest
 from datetime import datetime, timedelta, timezone
+from io import BytesIO
 from pathlib import Path
 
+from openpyxl import load_workbook
+
+from history_export import create_history_workbook
 from history_store import HistoryStore
 
 
@@ -46,6 +50,53 @@ class HistoryStoreTests(unittest.TestCase):
         self.assertEqual(
             [entry["value"] for entry in history["house"]],
             [1.0, 2.0],
+        )
+
+    def test_iter_all_returns_every_sample_in_time_order(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = HistoryStore(Path(directory) / "history.sqlite3", ["house"], 2, 90)
+            for index in range(3):
+                store.append(
+                    f"2026-10-27T10:00:0{index}",
+                    {"house": float(index)},
+                    valve_voltage=float(index),
+                )
+
+            samples = list(store.iter_all())
+            store.close()
+
+        self.assertEqual(
+            samples,
+            [
+                ("2026-10-27T10:00:00", 0.0, 0.0),
+                ("2026-10-27T10:00:01", 1.0, 1.0),
+                ("2026-10-27T10:00:02", 2.0, 2.0),
+            ],
+        )
+
+    def test_excel_export_includes_all_samples_and_sensor_columns(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = HistoryStore(Path(directory) / "history.sqlite3", ["house"], 1, 90)
+            for index in range(2):
+                store.append(
+                    f"2026-10-27T10:00:0{index}",
+                    {"house": float(index)},
+                    valve_voltage=float(index) + 2.0,
+                )
+
+            workbook_data = create_history_workbook(store, ["house"])
+            store.close()
+
+        workbook = load_workbook(BytesIO(workbook_data.getvalue()), read_only=True)
+        rows = list(workbook["History"].values)
+        workbook.close()
+        self.assertEqual(
+            rows,
+            [
+                ("Timestamp", "house", "Valve voltage (V)"),
+                ("2026-10-27T10:00:00", 0.0, 2.0),
+                ("2026-10-27T10:00:01", 1.0, 3.0),
+            ],
         )
 
     def test_old_samples_are_removed_by_retention_policy(self):

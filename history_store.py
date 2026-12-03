@@ -1,9 +1,10 @@
 import json
 import sqlite3
 import threading
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Dict, Iterable, Optional
+from typing import Dict, Iterable, Iterator, Optional
 
 
 class HistoryStore:
@@ -19,7 +20,7 @@ class HistoryStore:
         self.max_points = max_points
         self._lock = threading.Lock()
         self._closed = False
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             connection.execute("PRAGMA journal_mode=WAL")
             connection.execute("PRAGMA synchronous=NORMAL")
             connection.execute(
@@ -35,7 +36,7 @@ class HistoryStore:
             datetime.now(timezone.utc).replace(tzinfo=None)
             - timedelta(days=retention_days)
         ).isoformat()
-        with self._connect() as connection:
+        with closing(self._connect()) as connection, connection:
             connection.execute(
                 "DELETE FROM samples WHERE timestamp < ?", (cutoff,)
             )
@@ -55,7 +56,7 @@ class HistoryStore:
             key: temperatures.get(key) for key in self.sensor_keys
         }
         with self._lock:
-            with self._connect() as connection:
+            with closing(self._connect()) as connection, connection:
                 connection.execute(
                     """
                     INSERT OR REPLACE INTO samples (timestamp, temperatures, valve_voltage)
@@ -70,7 +71,7 @@ class HistoryStore:
 
     def load_latest(self) -> dict:
         with self._lock:
-            with self._connect() as connection:
+            with closing(self._connect()) as connection, connection:
                 rows = connection.execute(
                     """
                     SELECT timestamp, temperatures, valve_voltage
@@ -93,6 +94,25 @@ class HistoryStore:
                 {"time": timestamp, "value": valve_voltage}
             )
         return result
+
+    def iter_all(self) -> Iterator[tuple]:
+        with self._lock:
+            connection = self._connect()
+        with closing(connection):
+            cursor = connection.execute(
+                """
+                SELECT timestamp, temperatures, valve_voltage
+                FROM samples
+                ORDER BY timestamp
+                """
+            )
+            for timestamp, temperatures_json, valve_voltage in cursor:
+                temperatures = json.loads(temperatures_json)
+                yield (
+                    timestamp,
+                    *(temperatures.get(key) for key in self.sensor_keys),
+                    valve_voltage,
+                )
 
     def close(self) -> None:
         with self._lock:
