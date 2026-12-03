@@ -72,7 +72,7 @@ LIMIT 10;
 ## Notes
 
 - `actuator_output` configures the PWM GPIO, frequency, 0–10 V scale, and optional signal inversion. Confirm that the PWM converter accepts 3.3 V GPIO PWM at the configured frequency and verify its voltage and direction with a meter before connecting the actuator. The current configuration enables GPIO18 output immediately when the app starts. Artikelbeteckning PW2VB01_PIN_10V, frequency to voltage module PWM to DAC converter PLC MCU FPGA analog IO. Vin: Power+ (DC 10-30V), GND: Power-, GND: output-, V0: output+ (DC 0-10V).
-- The ARA639 requires its own correctly rated 24 V supply; do not power it from the Pi. Follow the ESBE wiring diagram, including signal common/isolation requirements.
+- The ARA639 requires its own correctly rated 24 V supply; do not power it from the Pi. Follow the ESBE wiring diagram, including signal common/isolation requirements. https://www.google.com/search?q=ESBE+ARA639+datasheet+0-10V&sei=5MoRa9CDMavhp84P-6eRkAI
 - The configured room setpoint defaults to 20°C. Tune the room integral gain and heating-circuit PID gains carefully, initially observing operation continuously. The 44°C heating-circuit target maximum is a configured control limit, not a substitute for any lower limit required by the heating emitters or installation.
 - Email alerts require SMTP credentials configured in `config.json`.
 - If a required room, outdoor, or heating-circuit sensor reading is unavailable, the control loop holds the current PWM command and logs a warning.
