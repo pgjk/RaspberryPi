@@ -35,7 +35,10 @@ The first command creates the `venv` directory; it will not exist until you run 
 5. Start the app:
 
 ```bash
-./venv/bin/python app.py
+./venv/bin/python app.py # Start in VSCode
+# start in command window on raspberry pi
+cd /home/admin/househeating/raspberryPi
+./venv/bin/python app.py # Start in project directory
 ```
 
 6. Open the dashboard in your browser:
